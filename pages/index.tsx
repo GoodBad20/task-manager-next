@@ -1,13 +1,19 @@
 import Head from 'next/head'
-import { supabase } from '../lib/supabaseClient'
 import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabaseClient'
+import Link from 'next/link'
 
 export default function Home() {
-  const [user, setUser] = useState<any>(null)
+  const [user, setUser] = useState<{ id: string; email: string } | null>(null)
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
-      setUser(user)
+      if (user) {
+        setUser({
+          id: user.id,
+          email: user.email ?? '',
+        })
+      }
     })
   }, [])
 
@@ -41,12 +47,11 @@ export default function Home() {
           </button>
         ) : (
           <>
-            <a
-              href="/dashboard"
-              className="mt-4 text-white bg-blue-500 px-4 py-2 rounded hover:bg-blue-600 transition"
-            >
-              Go to Dashboard →
-            </a>
+            <Link href="/dashboard">
+              <span className="mt-4 text-white bg-blue-500 px-4 py-2 rounded hover:bg-blue-600 transition inline-block text-center">
+                Go to Dashboard →
+              </span>
+            </Link>
             <button
               onClick={handleLogout}
               className="mt-2 text-sm text-gray-600 underline"

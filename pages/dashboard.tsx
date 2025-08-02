@@ -2,27 +2,34 @@ import Head from 'next/head'
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabaseClient'
 
+interface Task {
+  content: string
+}
+
 export default function Dashboard() {
-  const [user, setUser] = useState<any>(null)
+  const [user, setUser] = useState<{ id: string; email: string } | null>(null)
   const [tasks, setTasks] = useState<string[]>([])
   const [input, setInput] = useState('')
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
-      setUser(user)
-      if (user) fetchTasks(user.id)
+      if (user) {
+        const u = { id: user.id, email: user.email ?? '' }
+        setUser(u)
+        fetchTasks(u.id)
+      }
     })
   }, [])
 
   const fetchTasks = async (userId: string) => {
-    const { data, error } = await supabase
+    const { data } = await supabase
       .from('tasks')
       .select('content')
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
 
     if (data) {
-      const taskList = data.map((task: any) => task.content)
+      const taskList = data.map((task: Task) => task.content)
       setTasks(taskList)
     }
   }
@@ -30,14 +37,9 @@ export default function Dashboard() {
   const handleAddTask = async () => {
     if (!input.trim() || !user) return
 
-    const { data, error } = await supabase
+    await supabase
       .from('tasks')
       .insert([{ content: input, user_id: user.id }])
-
-    if (error) {
-      console.error('Insert error:', error)
-      return
-    }
 
     setInput('')
     fetchTasks(user.id)
@@ -51,7 +53,6 @@ export default function Dashboard() {
       <main className="min-h-screen bg-white px-8 py-6">
         <h1 className="text-3xl font-bold text-gray-800 mb-4">📦 Your Tasks</h1>
 
-        {/* FORM */}
         <div className="flex gap-2 mb-6">
           <input
             type="text"
@@ -68,7 +69,6 @@ export default function Dashboard() {
           </button>
         </div>
 
-        {/* LIST TASK */}
         <ul className="space-y-2">
           {tasks.map((task, index) => (
             <li key={index} className="border p-3 rounded bg-gray-50">
